@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>STEELBOUND // Tactical Arena</title>
+  <style>
+    :root{--cyan:#71d9ff;--orange:#ffb15c;--red:#ff4d55}
+    *{box-sizing:border-box} html,body,#app{width:100%;height:100%;margin:0;overflow:hidden}
+    body{background:#080d12;color:#eef5f7;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;user-select:none}
+    canvas{display:block}
+    #loader,#mobile,#menu,#end,#pause,#webglError{position:absolute;inset:0;z-index:20}
+    #loader{display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#101820,#1b2830);letter-spacing:.12em}
+    #loader .logo{font-size:28px;font-weight:900;text-shadow:0 2px 18px #71d9ff55}
+    #loadbar{width:min(420px,70vw);height:5px;background:#26343c;margin-top:26px;overflow:hidden}
+    #loadbar i{display:block;width:0;height:100%;background:linear-gradient(90deg,#71d9ff,#ffb15c);transition:width .25s}
+    #loadtext{margin-top:12px;color:#9fb3bd;font-size:12px}
+    #mobile{display:none;align-items:center;justify-content:center;text-align:center;padding:32px;background:#0b1116}
+    #mobile h1{font-size:24px}
+    #menu{display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 70% 35%,#31445288,transparent 35%),linear-gradient(135deg,#111920e8,#080c10f2)}
+    .panel{width:min(520px,calc(100vw - 32px));padding:28px;background:#101820cc;border:1px solid #8bb3c233;box-shadow:0 18px 80px #000b;backdrop-filter:blur(8px)}
+    .panel h1{font-size:42px;margin:0 0 4px;letter-spacing:.08em}.tag{color:#93aab5;letter-spacing:.28em;font-size:11px;margin-bottom:28px}
+    .row{display:flex;align-items:center;justify-content:space-between;margin:12px 0;gap:16px}
+    select,input[type=range]{width:190px;background:#1a252d;color:#fff;border:1px solid #567080;padding:8px}
+    button{border:1px solid #78a8ba;background:#1b3540;color:#effbff;padding:12px 18px;font-weight800;letter-spacing:.08em;cursor:pointer}
+    button:hover{background:#31586a}.primary{width:100%;margin-top:18px;padding:15px;background:linear-gradient(90deg,#27677e,#4c8fa5);font-size:16px}
+    #hud{position:absolute;inset:0;z-index:5;pointer-events:none;display:none}
+    #crosshair{position:absolute;left:50%;top:50%;width:32px;height:32px;transform:translate(-50%,-50%)}
+    #crosshair i{position:absolute;background:#fff;box-shadow:0 0 2px #000}
+    #crosshair i:nth-child(1){left:50%;top:0;width:2px;height:8px}.dot{position:absolute;left:15px;top:15px;width:2px;height:2px;background:#fff}
+    #crosshair i:nth-child(3){left:50%;bottom:0;width:2px;height:8px}#crosshair i:nth-child(4){left:0;top:50%;width:8px;height:2px}#crosshair i:nth-child(5){right:0;top:50%;width:8px;height:2px}
+    #crosshair i:nth-child(1),#crosshair i:nth-child(3){transform:translateX(-50%)}
+    #crosshair i:nth-child(4),#crosshair i:nth-child(5){transform:translateY(-50%)}
+    #bottom{position:absolute;left:28px;bottom:24px;width:280px}
+    .bar{height:10px;background:#172128;border:1px solid #8da4aa;margin:5px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#62d2ff,#9ae5ff)}
+    #armor i{background:linear-gradient(90deg,#6e92ff,#b3c1ff)}#healthText,#armorText{font-size:12px;color:#cddae0}
+    #ammo{position:absolute;right:30px;bottom:20px;text-align:right}.ammoBig{font-size:44px;font-weight:900}.weaponName{color:#8daab5;font-size:12px}
+    #score{position:absolute;top:18px;left:50%;transform:translateX(-50%);font-weight800;font-size:20px;text-shadow:0 2px 5px #000}
+    #kills{position:absolute;top:56px;left:50%;transform:translateX(-50%);text-align:center;font-size:13px}
+    #minimap{position:absolute;right:20px;top:20px;border:1px solid #a4bbc399;background:#071016aa}
+    #hitmarker{position:absolute;left:50%;top:50%;width:36px;height:36px;transform:translate(-50%,-50%) scale(.7);opacity:0}
+    #hitmarker.on{animation:hit .12s ease-out}@keyframes hit{50%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}100%{opacity:0}}
+    #feed{position:absolute;left:24px;top:24px;width:300px}
+    .feedline{background:#101820aa;border-left:3px solid #ffb15c;padding:6px 8px;margin:4px;font-size:12px}
+    #damageDir{position:absolute;left:50%;top:30%;width:90px;height:90px;transform:translate(-50%,-50%);opacity:0}
+    #damageDir i{display:block;width:20px;height:20px;margin:auto;border:3px solid var(--red);border-bottom:0;border-left:0;transform:rotate(-45deg)}
+    #pause,#end,#webglError{display:none;align-items:center;justify-content:center;background:#080c10cc}
+  </style>
+  <script type="importmap">
+  {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="loader"><div class="logo">STEELBOUND</div><div id="loadbar"><i></i></div><div id="loadtext">生成程序化贴图与光照...</div></div>
+  <div id="mobile"><div><h1>请使用桌面浏览器游玩</h1><p>STEELBOUND 需要键盘与鼠标，并支持 WebGL 2。</p></div></div>
+  <div id="menu">
+    <div class="panel"><h1>STEELBOUND</h1><div class="tag">INDUSTRIAL COMBAT ARENA</div>
+      <div class="row"><label>AI 难度</label><select id="difficulty"><option value="easy">简单</option><option value="normal" selected>普通</option><option value="hard">困难</option></select></div>
+      <div class="row"><label>画质档位</label><select id="quality"><option value="high">高</option><option value="medium" selected>中</option><option value="low">低</option></select></div>
+      <div class="row"><label>鼠标灵敏度 <span id="senseVal">1.0</span></label><input id="sense" type="range" min=".2" max="3" step=".1" value="1"></div>
+      <div class="row" style="color:#9fb3bd;font-size:12px;line-height:1.8"><span>WASD 移动<br>Shift 冲刺 / 空格 跳跃<br>Ctrl 蹲伏 / 右键 ADS</span><span>1/2/3 切枪<br>R 装弹 / R 鼠标射击<br>Esc 暂停</span></div>
+      <button class="primary" id="start">进入战场</button>
+    </div>
+  </div>
+  <div id="hud">
+    <div id="feed"></div><div id="damageDir"><i></i></div>
+    <div id="crosshair"><i></i><b class="dot"></b><i></i><i></i><i></i></div><div id="hitmarker">＋</div>
+    <div id="score">0 <span style="color:#6ec9ea">—</span> 0　05:00</div><div id="kills"></div>
+    <canvas id="minimap" width="180" height="180"></canvas>
+    <div id="bottom"><div id="healthText">HEALTH 100</div><div class="bar" id="health"><i style="width:100%"></i></div><div id="armorText">ARMOR 50</div><div class="bar" id="armor"><i style="width:50%"></i></div></div>
+    <div id="ammo"><div class="ammoBig"><span id="mag">30</span> / <span id="reserve">120</span></div><div class="weaponName" id="weaponName">AR-21 RIFLE</div></div>
+  </div>
+  <div id="pause"><div class="panel" style="text-align:center"><h2>游戏暂停</h2><button id="resume">继续</button></div></div>
+  <div id="end"><div class="panel" style="text-align:center"><h1 id="endTitle">对局结束</h1><div id="stats"></div><button class="primary" id="again">再来一局</button></div></div>
+  <div id="webglError"></div>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
