@@ -46,9 +46,6 @@
     #damageDir i{display:block;width:20px;height:20px;margin:auto;border:3px solid var(--red);border-bottom:0;border-left:0;transform:rotate(-45deg)}
     #pause,#end,#webglError{display:none;align-items:center;justify-content:center;background:#080c10cc}
   </style>
-  <script type="importmap">
-  {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"}}
-  </script>
 </head>
 <body>
   <div id="app"></div>
@@ -74,6 +71,21 @@
   <div id="pause"><div class="panel" style="text-align:center"><h2>游戏暂停</h2><button id="resume">继续</button></div></div>
   <div id="end"><div class="panel" style="text-align:center"><h1 id="endTitle">对局结束</h1><div id="stats"></div><button class="primary" id="again">再来一局</button></div></div>
   <div id="webglError"></div>
-  <script type="module" src="./game.js"></script>
+  <script>
+    (async()=>{
+      const providers=[
+        ['jsdelivr','https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js','https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/'],
+        ['unpkg','https://unpkg.com/three@0.161.0/build/three.module.js','https://unpkg.com/three@0.161.0/examples/jsm/']
+      ];
+      let chosen=null;
+      for(const p of providers){
+        try{const r=await fetch(p[1],{mode:'cors',cache:'force-cache'});if(r.ok){chosen=p;break}}catch(e){console.warn('[STEELBOUND] 外链资源不可用，尝试备用源:',p[0])}
+      }
+      if(!chosen){console.error('[STEELBOUND] Three.js 两个外链源均不可用');const e=document.querySelector('#webglError');e.style.display='flex';e.innerHTML='<div class="panel"><h2>资源加载失败</h2><p>请检查网络或浏览器是否拦截了 CDN。程序化替代无法在无 WebGL 模块时启动。</p></div>';document.querySelector('#loader').style.display='none';return}
+      const map=document.createElement('script');map.type='importmap';map.textContent=JSON.stringify({imports:{three:chosen[1],'three/addons/':chosen[2]}});document.head.appendChild(map);
+      console.info('[STEELBOUND] Three.js 资源源:',chosen[0]);
+      import('./game.js').catch(e=>{console.error('[STEELBOUND] 游戏模块启动失败:',e);const el=document.querySelector('#webglError');el.style.display='flex';el.innerHTML='<div class="panel"><h2>启动失败</h2><p>浏览器模块加载异常，请刷新或启用硬件加速。</p></div>';document.querySelector('#loader').style.display='none'})
+    })();
+  </script>
 </body>
 </html>
